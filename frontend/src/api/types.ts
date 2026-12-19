@@ -399,6 +399,38 @@ export interface LogsQuery {
   limit?: number
 }
 
+/* ---- Audience analytics (anonymous usage tracking) ---- */
+export interface DailyAudience {
+  /** Calendar day, YYYY-MM-DD (Asia/Almaty). */
+  date: string
+  visitors: number
+  pageviews: number
+}
+
+export interface PageStat {
+  path: string
+  views: number
+  visitors: number
+}
+
+export interface EventCount {
+  label: string
+  count: number
+}
+
+export interface AudienceStats {
+  days: number
+  total_visitors: number
+  visitors_today: number
+  visitors_7d: number
+  returning_visitors: number
+  pageviews: number
+  daily: DailyAudience[]
+  top_pages: PageStat[]
+  top_searches: EventCount[]
+  events: Record<string, number>
+}
+
 // --- Clinic price benchmark (Change Request CR-01) ---
 export interface BenchmarkItem {
   service_id: string

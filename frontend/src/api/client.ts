@@ -2,6 +2,7 @@ import type {
   BenchmarkResponse,
   AdminStats,
   Alert,
+  AudienceStats,
   BasketResponse,
   CatalogSuggestion,
   ChatResponse,
@@ -198,6 +199,10 @@ async function adminFetch<T>(path: string, key: string, init?: RequestInit): Pro
 export const adminApi = {
   stats(key: string): Promise<AdminStats> {
     return adminFetch<AdminStats>('/stats', key)
+  },
+  /** GET /api/admin/analytics?days= — unique/returning visitors, top pages & searches. */
+  analytics(key: string, days = 30): Promise<AudienceStats> {
+    return adminFetch<AudienceStats>(`/analytics?days=${days}`, key)
   },
   parseLogs(key: string, limit = 50): Promise<ParseLog[]> {
     return adminFetch<ParseLog[]>(`/parse/logs?limit=${limit}`, key)

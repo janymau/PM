@@ -57,6 +57,12 @@ export function SearchResultsPage() {
 
   const q = searchParams.get('q') ?? undefined
   const serviceId = searchParams.get('service_id') ?? undefined
+
+  // Remember the query (feeds "recent searches" in the dashboard + search analytics).
+  useEffect(() => {
+    const text = q?.trim()
+    if (text) activityStore.recordSearch({ q: text, service_id: serviceId, at: new Date().toISOString() })
+  }, [q, serviceId])
   const city = (searchParams.get('city') as City | null) ?? undefined
   const category = (searchParams.get('category') as ServiceCategory | null) ?? undefined
   const sort = (searchParams.get('sort') as SortOrder | null) ?? 'price_asc'

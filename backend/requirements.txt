@@ -17,14 +17,12 @@ greenlet==3.1.1
 # --- Cache / queue ---
 redis==5.2.1
 celery==5.4.0
-# kombu must be pinned too: kombu>=5.6 requires redis-py>=6.1 and breaks the worker on a fresh build.
+# Pinned: celery only bounds kombu loosely, and kombu >= 5.6 refuses redis-py < 6.1
+# ("VersionMismatch"), which silently breaks the worker/beat on a fresh image build.
 kombu==5.4.2
 
 # --- Observability (ELK: ship logs to Elasticsearch + query for admin panel) ---
 elasticsearch==8.15.1
-
-# --- Rate limiting ---
-slowapi==0.1.9
 
 # --- Parsing ---
 httpx==0.28.1

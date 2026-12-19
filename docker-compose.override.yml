@@ -1,0 +1,13 @@
+# Development-only additions. `docker compose up` loads this file automatically
+# on top of docker-compose.yml; production does NOT use it (see DEPLOY.md):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  backend:
+    ports:
+      # Loopback only: direct API access + Swagger at /docs for the developer.
+      # Even if this file is loaded on a server by mistake, the API stays private.
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    ports:
+      - "80:80"

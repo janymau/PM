@@ -1,0 +1,44 @@
+# Production overrides. Use together with the base file (NOT with the dev override):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is reachable from the internet (80/443). The API, Postgres and Redis
+# stay on the internal Docker network. See DEPLOY.md for the full walkthrough.
+services:
+  backend:
+    environment:
+      ENVIRONMENT: production   # enables the fail-fast check for default secrets
+      DEBUG: "false"
+
+  worker:
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+
+  beat:
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+
+  # TLS termination with automatic Let's Encrypt certificates.
+  # SITE_ADDRESS=example.kz  -> HTTPS (certificate issued automatically)
+  # SITE_ADDRESS=:80         -> plain HTTP on the server IP (default, no domain yet)
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data          # issued certificates — must persist
+      - caddyconfig:/config
+    depends_on:
+      frontend:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  caddydata:
+  caddyconfig:

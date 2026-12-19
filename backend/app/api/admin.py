@@ -18,6 +18,7 @@ from app.parsers.registry import all_source_keys
 from app.schemas import (
     AdminStats,
     AlertOut,
+    AudienceStats,
     CatalogSuggestionOut,
     ImportResponse,
     LogsResponse,
@@ -28,6 +29,7 @@ from app.schemas import (
     UnmatchedResolve,
 )
 from app.services.admin_stats import get_admin_stats
+from app.services.analytics import get_audience_stats
 from app.services.file_extract import SUPPORTED_EXTENSIONS
 from app.services.ingest import invalidate_cache
 from app.services.log_query import query_logs
@@ -45,6 +47,14 @@ async def stats(db: AsyncSession = Depends(get_db)) -> AdminStats:
     """Dashboard analytics. Doubles as the auth-validation call for the admin SPA
     (a 200 here means the API key is valid)."""
     return await get_admin_stats(db)
+
+
+@router.get("/analytics", response_model=AudienceStats)
+async def analytics(
+    days: int = Query(30, ge=1, le=365), db: AsyncSession = Depends(get_db)
+) -> AudienceStats:
+    """Audience metrics: unique/returning visitors, page views, top pages & searches."""
+    return await get_audience_stats(db, days)
 
 
 @router.post("/parse/run", response_model=ParseRunResponse)

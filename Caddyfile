@@ -1,0 +1,9 @@
+# Public entrypoint in production (docker-compose.prod.yml).
+# With a domain in SITE_ADDRESS Caddy obtains and renews the HTTPS certificate
+# by itself and redirects HTTP -> HTTPS. Nginx (frontend) behind it serves the
+# SPA and proxies /api to the backend.
+{$SITE_ADDRESS::80} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:80
+}

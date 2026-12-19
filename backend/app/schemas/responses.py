@@ -390,3 +390,41 @@ class ChatResponse(BaseModel):
     reply: str
     # 'answered' | 'refused_offtopic' | 'blocked_input' | 'blocked_output'
     decision: str
+
+
+# --- Audience analytics (anonymous usage tracking) ---
+class TrackEvent(BaseModel):
+    visitor_id: uuid.UUID
+    event: str = Field(pattern="^(pageview|search|booking|favorite|subscribe|assistant)$")
+    path: str = Field(default="/", max_length=300)
+    label: str | None = Field(default=None, max_length=120)
+
+
+class DailyAudience(BaseModel):
+    date: str
+    visitors: int
+    pageviews: int
+
+
+class PageStat(BaseModel):
+    path: str
+    views: int
+    visitors: int
+
+
+class EventCount(BaseModel):
+    label: str
+    count: int
+
+
+class AudienceStats(BaseModel):
+    days: int
+    total_visitors: int
+    visitors_today: int
+    visitors_7d: int
+    returning_visitors: int
+    pageviews: int
+    daily: list[DailyAudience]
+    top_pages: list[PageStat]
+    top_searches: list[EventCount]
+    events: dict[str, int]
