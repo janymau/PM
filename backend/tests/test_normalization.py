@@ -150,3 +150,31 @@ def test_empty_input_returns_no_match():
 def test_thresholds_are_ordered_sanely():
     assert SUGGEST_FLOOR <= AUTO_MATCH_THRESHOLD
     assert 0 < SORT_FLOOR <= 100
+
+
+# --- different specimen / repeat test (ISS-09) ----------------------------
+
+def test_urine_test_is_not_attached_to_blood_test():
+    cat = _catalog()
+    res = Normalizer(cat).match("Глюкоза (в моче) (Glucose)")
+    assert res.matched is False
+    assert res.service_id == _by_norm(cat, "глюкоза крови").id  # still suggested
+
+
+def test_repeat_test_price_is_not_attached_to_regular_test():
+    assert Normalizer(_catalog()).match("Глюкоза (сахар крови) (динамика)").matched is False
+
+
+def test_regular_blood_test_still_attached():
+    assert Normalizer(_catalog()).match("Глюкоза (сахар крови)").matched is True
+
+
+def test_urine_catalogue_entry_still_matches_urine_name():
+    cat = [CatalogEntry(uuid.uuid4(), "Общий анализ мочи (ОАМ)", "laboratory", ["анализ мочи"])]
+    assert Normalizer(cat).match("Общий анализ мочи").matched is True
+
+
+def test_biopsy_is_not_attached_to_ultrasound():
+    cat = [CatalogEntry(uuid.uuid4(), "УЗИ щитовидной железы", "diagnostics", ["щитовидная железа"])]
+    assert Normalizer(cat).match("Биопсия щитовидной железы").matched is False
+    assert Normalizer(cat).match("УЗИ щитовидной железы детям").matched is True

@@ -21,12 +21,21 @@ _PUNCT_RE = re.compile(r"[^\w\s]", re.UNICODE)
 _WS_RE = re.compile(r"\s+")
 
 
+# Words that make it a different service: a urine test is not the blood test, a
+# "dynamics" price is a discounted repeat test, a biopsy is not an ultrasound. Fuzzy scores barely notice them.
+_QUALIFIER_RE = re.compile(r"\bмоч(?:а|е|и|у|ой)\b|\bдинамик\w*|\bбиопси\w*")
+
+
 def normalize_string(s: str) -> str:
     s = s.lower().strip()
     s = s.replace("ё", "е")
     s = _PUNCT_RE.sub(" ", s)  # drop asterisks/quotes/parens etc.
     s = _WS_RE.sub(" ", s)
     return s.strip()
+
+
+def _qualifiers(norm: str) -> set[str]:
+    return {m.group()[:3] for m in _QUALIFIER_RE.finditer(norm)}
 
 
 @dataclass
@@ -84,6 +93,8 @@ class Normalizer:
         entry = self._index[choice]
         sort_score = fuzz.token_sort_ratio(norm, choice)
         matched = set_score >= AUTO_MATCH_THRESHOLD and sort_score >= SORT_FLOOR
+        if _qualifiers(norm) != _qualifiers(choice):
+            matched = False  # suggest it, but let a moderator decide
         if set_score >= SUGGEST_FLOOR:
             return MatchResult(entry.id, float(set_score), entry.category, matched)
         return MatchResult(None, float(set_score), None, False)
