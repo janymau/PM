@@ -5,6 +5,7 @@ import { TopNav } from './TopNav'
 import { Footer } from './Footer'
 import { AssistantChat } from '@/components/AssistantChat'
 import { track } from '@/lib/analytics'
+import { GoogleAnalytics } from './GoogleAnalytics'
 
 /**
  * App shell: sticky nav + animated route outlet + footer.
@@ -38,6 +39,7 @@ export function AppLayout() {
         </AnimatePresence>
       </main>
       <Footer />
+      <GoogleAnalytics />
       <AssistantChat />
     </div>
   )
