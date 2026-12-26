@@ -5,6 +5,7 @@ from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
@@ -23,11 +24,13 @@ class Settings(BaseSettings):
     postgres_host: str = "db"
     postgres_port: int = 5432
     postgres_db: str = "medserviceprice"
+    postgres_sslmode: str = ""  # require for hosted PostgreSQL (Neon)
 
     # --- Redis ---
     redis_host: str = "redis"
     redis_port: int = 6379
     redis_db: int = 0
+    redis_connection_url: str = ""  # optional hosted Redis URL
 
     # --- Security (TZ §11) ---
     admin_api_key: str = Field(default="change-me-in-prod")
@@ -138,24 +141,30 @@ class Settings(BaseSettings):
     smtp_from: str = "MedServicePrice.kz <noreply@medserviceprice.kz>"
     smtp_tls: bool = True
 
+    def _postgres_url(self, driver: str, ssl_key: str) -> str:
+        query = {ssl_key: self.postgres_sslmode} if self.postgres_sslmode else {}
+        return URL.create(
+            driver,
+            username=self.postgres_user,
+            password=self.postgres_password,
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+            query=query,
+        ).render_as_string(hide_password=False)
+
     @property
     def database_url(self) -> str:
-        return (
-            f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
-        )
+        return self._postgres_url("postgresql+asyncpg", "ssl")
 
     @property
     def sync_database_url(self) -> str:
         """Used by Alembic and Celery (sync engines)."""
-        return (
-            f"postgresql+psycopg2://{self.postgres_user}:{self.postgres_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
-        )
+        return self._postgres_url("postgresql+psycopg2", "sslmode")
 
     @property
     def redis_url(self) -> str:
-        return f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
+        return self.redis_connection_url or f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
 
     @property
     def cors_origins_list(self) -> list[str]:
