@@ -7,7 +7,7 @@ import { MapView, type MapPin } from '@/components/MapView'
 import { cn, formatPrice, twoGisRouteUrl } from '@/lib/utils'
 import { useOffers } from '@/hooks/queries'
 import { useI18n } from '@/lib/i18n'
-import { activityStore } from '@/lib/store'
+import { activityStore, requireActivityAccount } from '@/lib/store'
 import { BookingModal } from '@/components/BookingModal'
 import type { City, Offer, OffersQuery, ServiceCategory, SortOrder } from '@/api/types'
 
@@ -139,10 +139,12 @@ export function SearchResultsPage() {
   const [bookingOffer, setBookingOffer] = useState<Offer | null>(null)
 
   function handleBook(o: Offer) {
+    if (!requireActivityAccount()) return
     setBookingOffer(o)
   }
 
   function confirmBooking(datetime: string) {
+    if (!requireActivityAccount()) return
     if (!bookingOffer) return
     const o = bookingOffer
     activityStore.addBooking({

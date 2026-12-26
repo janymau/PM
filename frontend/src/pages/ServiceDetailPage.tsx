@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon'
 import { Badge, Button, FreshnessTag, Rating, EmptyState, Skeleton } from '@/components/ui'
 import { cn, formatPrice, formatDate } from '@/lib/utils'
 import { useOffers, usePriceHistory } from '@/hooks/queries'
-import { activityStore } from '@/lib/store'
+import { activityStore, requireActivityAccount } from '@/lib/store'
 import { useI18n } from '@/lib/i18n'
 import { BookingModal } from '@/components/BookingModal'
 import { api } from '@/api/client'
@@ -224,10 +224,12 @@ export function ServiceDetailPage() {
   const [bookingOffer, setBookingOffer] = useState<Offer | null>(null)
 
   function handleBook(o: Offer) {
+    if (!requireActivityAccount()) return
     setBookingOffer(o)
   }
 
   function confirmBooking(datetime: string) {
+    if (!requireActivityAccount()) return
     if (!bookingOffer) return
     const o = bookingOffer
     activityStore.addBooking({

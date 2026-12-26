@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api.admin import router as admin_router
+from app.api.account import router as account_router
 from app.api.analytics import router as analytics_router
 from app.api.assistant import router as assistant_router
 from app.api.doctors import router as doctors_router
@@ -53,6 +54,7 @@ app.include_router(admin_router)
 app.include_router(assistant_router)
 app.include_router(doctors_router)
 app.include_router(analytics_router)
+app.include_router(account_router)
 
 
 @app.get("/health", tags=["meta"])
@@ -114,6 +116,8 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith("/api/account/"):
+        response.headers["Cache-Control"] = "private, no-store"
     return response
 
 

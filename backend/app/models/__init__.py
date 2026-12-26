@@ -1,4 +1,5 @@
 """ORM models package."""
+from app.models.accounts import accounts, sessions
 from app.models.tables import (
     Alert,
     AnalyticsEvent,

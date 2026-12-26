@@ -12,6 +12,8 @@ import { MapPage } from '@/pages/MapPage'
 import { BasketPage } from '@/pages/BasketPage'
 import { DoctorsPage } from '@/pages/DoctorsPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
+import { LoginPage } from '@/pages/LoginPage'
+import { RequireAuth } from '@/lib/auth'
 import { AdminAuthProvider } from '@/lib/adminAuth'
 import { AdminGate } from '@/components/admin/AdminLayout'
 import { AdminOverview } from '@/pages/admin/AdminOverview'
@@ -31,12 +33,15 @@ export const router = createBrowserRouter([
       { path: '/service/:serviceId', element: <ServiceDetailPage /> },
       { path: '/clinic/:clinicId', element: <ClinicProfilePage /> },
       { path: '/map', element: <MapPage /> },
-      { path: '/basket', element: <BasketPage /> },
       { path: '/doctors', element: <DoctorsPage /> },
-      { path: '/dashboard', element: <DashboardPage /> },
-      { path: '/appointments', element: <AppointmentsPage /> },
-      { path: '/favorites', element: <FavoritesPage /> },
-      { path: '/records', element: <MedicalRecordsPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { element: <RequireAuth />, children: [
+        { path: '/basket', element: <BasketPage /> },
+        { path: '/dashboard', element: <DashboardPage /> },
+        { path: '/appointments', element: <AppointmentsPage /> },
+        { path: '/favorites', element: <FavoritesPage /> },
+        { path: '/records', element: <MedicalRecordsPage /> },
+      ] },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

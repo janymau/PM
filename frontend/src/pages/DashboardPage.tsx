@@ -4,10 +4,12 @@ import { Icon } from '@/components/ui/Icon'
 import { Badge, Button, EmptyState } from '@/components/ui'
 import { formatDate, formatPrice } from '@/lib/utils'
 import { useActivity } from '@/lib/store'
+import { useAuth } from '@/lib/auth'
 import { useI18n } from '@/lib/i18n'
 
 export function DashboardPage() {
   const { t } = useI18n()
+  const { user } = useAuth()
   const { favoriteClinicIds, bookings, recentSearches } = useActivity()
 
   const upcoming = bookings.filter((b) => b.status === 'upcoming')
@@ -31,7 +33,7 @@ export function DashboardPage() {
             </p>
           </div>
           <div className="text-right">
-            <Badge tone="success">{t('Verified Account')}</Badge>
+            <Badge tone="success">{user?.email}</Badge>
           </div>
         </header>
 

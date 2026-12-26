@@ -6,6 +6,7 @@ import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
 import { useI18n } from '@/lib/i18n'
+import { useAuth } from '@/lib/auth'
 
 const NAV = [
   { to: '/search', label: 'Clinics' },
@@ -20,7 +21,8 @@ const NAV = [
 /** Shared TopNavBar — lifted from the Stitch screens, wired to the router. */
 export function TopNav() {
   const { theme, toggle } = useTheme()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const { user, logout } = useAuth()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -74,12 +76,14 @@ export function TopNav() {
           >
             <Icon name="folder_shared" />
           </Link>
-          <Link
-            to="/dashboard"
+          {user ? <button type="button" onClick={() => { void logout().catch(() => window.alert('Logout failed. Try again.')) }} className="bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-bold text-label-bold">
+            {lang === 'ru' ? 'Выйти' : lang === 'kk' ? 'Шығу' : 'Sign out'}
+          </button> : <Link
+            to="/login"
             className="bg-primary text-on-primary px-6 py-2.5 rounded-lg font-label-bold text-label-bold active:opacity-80 transition-all"
           >
             {t('Sign In')}
-          </Link>
+          </Link>}
           <button
             onClick={() => setMenuOpen((v) => !v)}
             aria-label="Toggle navigation menu"

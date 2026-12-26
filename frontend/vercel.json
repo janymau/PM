@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/account/:path*",
+      "destination": "https://medserviceprice-api.onrender.com/api/account/:path*"
+    },
+    {
       "source": "/:path((?!api/).*)",
       "destination": "/index.html"
     }

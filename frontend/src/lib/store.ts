@@ -1,18 +1,11 @@
 /**
- * Local user-activity store (favorites, bookings, recent searches).
- *
- * The account-area screens (dashboard, appointments, favorites, records) are not
- * part of the TZ's public API. Rather than fabricate medical data, we persist the
- * user's *own real actions* (clinics they saved, appointments they booked, searches
- * they ran) in localStorage and render them against real clinic/service data from
- * the backend. Empty states are honest: no fake history.
+ * Account-owned activity; cached in memory and saved by the authenticated API.
+ * Legacy shared browser activity is intentionally not imported into accounts.
  */
 
 import { useSyncExternalStore } from 'react'
 import type { Appointment, City, ServiceCategory } from '@/api/types'
 import { track } from '@/lib/analytics'
-
-const KEY = 'msp.activity.v1'
 
 export interface BookingDraft {
   id: string
@@ -35,7 +28,7 @@ export interface RecentSearch {
   at: string
 }
 
-interface Activity {
+export interface Activity {
   favoriteClinicIds: string[]
   bookings: BookingDraft[]
   recentSearches: RecentSearch[]
@@ -43,32 +36,48 @@ interface Activity {
 
 const EMPTY: Activity = { favoriteClinicIds: [], bookings: [], recentSearches: [] }
 
-function read(): Activity {
-  if (typeof localStorage === 'undefined') return EMPTY
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return EMPTY
-    return { ...EMPTY, ...(JSON.parse(raw) as Partial<Activity>) }
-  } catch {
-    return EMPTY
-  }
+const listeners = new Set<() => void>()
+let snapshot: Activity = EMPTY
+let accountId: string | null = null
+let pending: Promise<void> = Promise.resolve()
+
+export function setActivityAccount(id: string | null, activity?: Activity) {
+  accountId = id
+  snapshot = activity ?? EMPTY
+  emit()
 }
 
-const listeners = new Set<() => void>()
-let snapshot: Activity = read()
+export function flushActivity() { return pending }
+
+export function requireActivityAccount() {
+  if (accountId) return true
+  window.location.assign('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search))
+  return false
+}
 
 function emit() {
   for (const l of listeners) l()
 }
 
 function write(next: Activity) {
+  if (!accountId) return
+  const id = accountId
   snapshot = next
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next))
-  } catch {
-    /* storage full / unavailable — keep in-memory snapshot */
-  }
   emit()
+  pending = pending.then(async () => {
+    if (accountId !== id) return
+    const response = await fetch('/api/account/activity', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account_id: id, activity: next }),
+    })
+    if (response.status === 401) {
+      setActivityAccount(null)
+      requireActivityAccount()
+    } else if (!response.ok) throw new Error('Save failed')
+  }).catch(() => {
+    if (accountId === id) window.alert('Не удалось сохранить изменения. / Changes could not be saved.')
+  })
 }
 
 function subscribe(cb: () => void) {
@@ -84,10 +93,11 @@ export const activityStore = {
   get: () => snapshot,
 
   toggleFavorite(clinicId: string) {
+    if (!requireActivityAccount()) return
     const cur = snapshot.favoriteClinicIds
     const next = cur.includes(clinicId)
       ? cur.filter((id) => id !== clinicId)
-      : [...cur, clinicId]
+      : [...cur, clinicId].slice(0, 200)
     if (!cur.includes(clinicId)) track('favorite')
     write({ ...snapshot, favoriteClinicIds: next })
   },
@@ -95,13 +105,14 @@ export const activityStore = {
   isFavorite: (clinicId: string) => snapshot.favoriteClinicIds.includes(clinicId),
 
   addBooking(b: Omit<BookingDraft, 'id' | 'created_at' | 'status'>) {
+    if (!requireActivityAccount()) return
     const booking: BookingDraft = {
       ...b,
       id: genId(),
       created_at: new Date().toISOString(),
       status: 'upcoming',
     }
-    write({ ...snapshot, bookings: [booking, ...snapshot.bookings] })
+    write({ ...snapshot, bookings: [booking, ...snapshot.bookings].slice(0, 100) })
     track('booking', b.service_name)
     return booking
   },
