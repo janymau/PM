@@ -11,6 +11,8 @@ export function AdminSources() {
   const apiKey = useAdminKey()
   const [logs, setLogs] = useState<ParseLog[]>([])
   const [loading, setLoading] = useState(true)
+  const [geo, setGeo] = useState<Awaited<ReturnType<typeof adminApi.geocodeStatus>> | null>(null)
+  const [geoStarting, setGeoStarting] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
 
   const load = useCallback(async () => {
@@ -25,6 +27,24 @@ export function AdminSources() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    let active = true
+    const refresh = () => { void adminApi.geocodeStatus(apiKey).then(v => { if (active) setGeo(v) }).catch(() => {}) }
+    refresh()
+    const timer = window.setInterval(refresh, 5000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [apiKey])
+
+  async function startGeocode() {
+    setGeoStarting(true)
+    try {
+      await adminApi.runGeocode(apiKey)
+      setGeo({ status: 'running', saved: 0, cities: 0, errors: [] })
+    } catch (e) {
+      setMsg({ kind: 'err', text: e instanceof Error ? e.message : 'Не удалось запустить обновление' })
+    } finally { setGeoStarting(false) }
+  }
 
   async function action<T>(fn: () => Promise<T>, okText: string) {
     try {
@@ -59,7 +79,7 @@ export function AdminSources() {
         <Button variant="primary" onClick={() => action(() => adminApi.runParse(apiKey), 'Парсинг поставлен в очередь')}>
           <Icon name="play_arrow" className="text-[18px]" /> Запустить парсинг всех источников
         </Button>
-        <Button variant="outline" onClick={() => action(() => adminApi.runGeocode(apiKey), 'Геокодирование запущено')}>
+        <Button variant="outline" disabled={geoStarting || geo?.status === 'running'} onClick={() => void startGeocode()}>
           <Icon name="my_location" className="text-[18px]" /> Геокодировать клиники
         </Button>
         <Button variant="ghost" onClick={load}>
@@ -67,6 +87,11 @@ export function AdminSources() {
         </Button>
       </section>
 
+      {geo && geo.status !== 'idle' && (
+        <p className="font-body-sm" role="status">
+          {geo.status === 'running' ? 'Обновляем координаты из источника…' : geo.status === 'complete' ? 'Координаты обновлены' : geo.status === 'partial' ? 'Обновлено частично' : 'Не удалось обновить координаты'} — клиник: {geo.saved}, городов: {geo.cities}{geo.errors?.length ? '; не удалось: ' + geo.errors.join(', ') : ''}
+        </p>
+      )}
       {/* Upload */}
       <section className="bg-surface-container-lowest dark:bg-surface-container border border-outline-variant rounded-xl p-5">
         <h2 className="font-headline-md text-headline-md mb-1">Загрузить прайс-лист</h2>

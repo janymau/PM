@@ -5,7 +5,7 @@ import re
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -115,12 +115,28 @@ async def import_upload(
 
 
 @router.post("/geocode/run")
-async def run_geocode() -> dict:
+async def run_geocode(background_tasks: BackgroundTasks) -> dict:
     """Fill missing clinic coordinates for the map (TZ §3.4)."""
-    from app.tasks.geocode_task import geocode_clinics
+    from app.tasks.geocode_task import refresh_clinic_locations
 
-    res = geocode_clinics.delay()
-    return {"queued": True, "task_id": str(res.id)}
+    # The demo's single Celery worker may be busy parsing thousands of prices.
+    # This small I/O-bound job has its own Redis lock and does not share that queue.
+    background_tasks.add_task(refresh_clinic_locations)
+    return {"queued": True, "task_id": str(uuid.uuid4())}
+
+
+@router.get("/geocode/status")
+async def geocode_status() -> dict:
+    import json
+    from app.core.redis_client import get_redis
+    from app.tasks.geocode_task import STATUS_KEY, LOCK_KEY
+
+    redis = get_redis()
+    raw = await redis.get(STATUS_KEY)
+    result = json.loads(raw) if raw else {"status": "idle", "saved": 0, "cities": 0, "errors": []}
+    if result["status"] == "running" and not await redis.exists(LOCK_KEY):
+        result["status"] = "failed"
+    return result
 
 
 @router.post("/enrich/run")

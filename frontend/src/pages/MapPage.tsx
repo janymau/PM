@@ -7,13 +7,17 @@ import { useClinicsMap } from '@/hooks/queries'
 import { useI18n } from '@/lib/i18n'
 import type { City } from '@/api/types'
 
+function escapeHtml(value: string) { return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+
 const CITIES: City[] = ['Almaty', 'Astana', 'Shymkent', 'Karaganda', 'Aktobe', 'Taraz']
 
 export function MapPage() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const approximateText = { ru: 'Только город — адрес филиала не подтверждён', kk: 'Тек қала — филиалдың мекенжайы расталмаған', en: 'City only — branch location not confirmed' }[lang]
   const [city, setCity] = useState<City | ''>('')
   const { data, isLoading, isError } = useClinicsMap(city || undefined)
 
+  const approximateCount = data?.items.filter(c => c.approximate).length ?? 0
   const pins: MapPin[] = useMemo(
     () =>
       (data?.items ?? []).map((c) => ({
@@ -21,12 +25,12 @@ export function MapPage() {
         name: c.name,
         lat: c.lat,
         lng: c.lng,
-        color: c.verified ? '#0052cc' : '#7b2600',
+        color: c.approximate ? '#767676' : c.verified ? '#0052cc' : '#7b2600',
         popupHtml:
-          `<strong>${c.name}</strong><br/>${c.address ?? c.city}<br/>` +
+          `<strong>${escapeHtml(c.name)}</strong><br/>${escapeHtml(c.approximate ? c.city : c.address ?? c.city)}<br/>${c.approximate ? approximateText + '<br/>' : ''}` +
           `${c.offers_count} цен · <a href="/clinic/${c.id}">профиль</a>`,
       })),
-    [data],
+    [data, approximateText],
   )
 
   return (
@@ -82,6 +86,7 @@ export function MapPage() {
         </div>
       )}
 
+      {approximateCount > 0 && <p className="mt-4 text-text-subtle font-body-sm">{approximateCount} — {approximateText}. {lang === 'ru' ? 'Серые маркеры показывают центр города, а не адрес клиники.' : lang === 'kk' ? 'Сұр белгілер қала орталығын көрсетеді.' : 'Gray markers indicate city centers, not clinic addresses.'}</p>}
       <p className="mt-4 text-text-subtle font-body-sm flex items-center gap-2">
         <Icon name="info" className="text-[16px]" />
         {t('Синие маркеры — проверенные клиники (из официальных прайс-листов). Число в кружке — сколько клиник в этом районе; приблизьте карту, чтобы кружок разделился на отдельные клиники.')}

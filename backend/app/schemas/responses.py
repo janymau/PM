@@ -368,6 +368,7 @@ class ClinicPin(BaseModel):
     lat: float
     lng: float
     verified: bool = False
+    approximate: bool = False
     offers_count: int = 0
 
 

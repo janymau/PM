@@ -87,6 +87,14 @@ def test_map_returns_only_geolocated_clinics(client, data):
     assert names == {"Alpha", "Beta", "Delta"}
 
 
+def test_map_can_include_approximate_clinics(client, data):
+    precise = client.get("/api/clinics-map").json()["items"]
+    all_pins = client.get("/api/clinics-map?include_approximate=true").json()["items"]
+    assert {p["id"] for p in precise} <= {p["id"] for p in all_pins}
+    old_ids = {p["id"] for p in precise}
+    assert all(p["approximate"] for p in all_pins if p["id"] not in old_ids)
+
+
 # --- benchmark (CR-01) -------------------------------------------------------
 def test_benchmark_compares_within_city_only(client, data):
     items = client.get(f"/api/clinics/{data.beta}/benchmark").json()["items"]

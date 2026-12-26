@@ -28,6 +28,7 @@ from app.schemas import (
     SubscriptionOut,
 )
 from app.services import benchmark, queries
+from app.services.geocode import CITY_CENTERS
 from app.services.basket import basket_cheapest
 from app.services.search import attach_offer_stats, search_services
 
@@ -36,7 +37,7 @@ router = APIRouter(prefix="/api", tags=["public"])
 
 @router.get("/clinics-map", response_model=ClinicsMapResponse)
 async def clinics_map(
-    city: str | None = None, db: AsyncSession = Depends(get_db)
+    city: str | None = None, include_approximate: bool = False, db: AsyncSession = Depends(get_db)
 ) -> ClinicsMapResponse:
     """Geolocated clinics for the map view (TZ §3.4)."""
     stmt = (
@@ -46,22 +47,28 @@ async def clinics_map(
             func.count(ServiceOffer.id).filter(ServiceOffer.is_active.is_(True)).label("offers"),
         )
         .outerjoin(ServiceOffer, ServiceOffer.clinic_id == Clinic.id)
-        .where(Clinic.lat.isnot(None), Clinic.lng.isnot(None))
         .group_by(Clinic.id)
     )
+    if not include_approximate:
+        stmt = stmt.where(Clinic.lat.isnot(None), Clinic.lng.isnot(None))
     if city:
         stmt = stmt.where(Clinic.city == city)
     rows = (await db.execute(stmt)).all()
-    return ClinicsMapResponse(
-        items=[
-            ClinicPin(
-                id=str(r.id), name=r.name, city=r.city, address=r.address,
-                lat=float(r.lat), lng=float(r.lng), verified=bool(r.verified),
-                offers_count=int(r.offers or 0),
-            )
-            for r in rows
-        ]
-    )
+    items = []
+    for r in rows:
+        center = CITY_CENTERS.get(r.city)
+        coords = (float(r.lat), float(r.lng)) if r.lat is not None and r.lng is not None else None
+        approximate = coords is None or not r.address or coords == center
+        if coords is None:
+            if not include_approximate or not center:
+                continue
+            coords = center
+        elif include_approximate and approximate and center:
+            coords = center
+        items.append(ClinicPin(id=str(r.id), name=r.name, city=r.city, address=r.address,
+                               lat=coords[0], lng=coords[1], verified=bool(r.verified),
+                               approximate=approximate, offers_count=int(r.offers or 0)))
+    return ClinicsMapResponse(items=items)
 
 
 @router.get("/services/search", response_model=list[ServiceSuggestion])

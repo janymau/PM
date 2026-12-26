@@ -59,6 +59,7 @@ export function useClinicsMap(city?: string) {
   return useQuery({
     queryKey: ['clinics-map', city],
     queryFn: () => api.getClinicsMap(city),
-    staleTime: 5 * 60_000,
+      staleTime: 15_000,
+      refetchInterval: 30_000,
   })
 }

@@ -277,6 +277,7 @@ export interface ClinicPin {
   lat: number
   lng: number
   verified: boolean
+  approximate?: boolean
   offers_count: number
 }
 

@@ -103,7 +103,7 @@ export const api = {
 
   /** GET /api/clinics-map?city= — geolocated clinics for the map (TZ §3.4). */
   getClinicsMap(city?: string): Promise<ClinicsMapResponse> {
-    return get<ClinicsMapResponse>('/clinics-map', { city })
+    return get<ClinicsMapResponse>('/clinics-map', { city, include_approximate: 'true' })
   },
 
   /** GET /api/doctors — doctors with prices/ratings/nearest slot (doq live). */
@@ -241,6 +241,9 @@ export const adminApi = {
   },
   runGeocode(key: string): Promise<{ queued: boolean; task_id: string }> {
     return adminFetch('/geocode/run', key, { method: 'POST' })
+  },
+  geocodeStatus(key: string): Promise<{ status: string; saved: number; cities: number; errors: string[] }> {
+    return adminFetch('/geocode/status', key)
   },
   alerts(key: string, acknowledged = false): Promise<Alert[]> {
     return adminFetch<Alert[]>(`/alerts?acknowledged=${acknowledged}`, key)
