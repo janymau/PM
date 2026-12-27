@@ -635,12 +635,16 @@ export function SearchResultsPage() {
                           <span>{o.clinic.working_hours}</span>
                         </div>
                         <div className="mt-3 flex items-center gap-3 flex-wrap">
-                          <Link
-                            to={`/service/${o.service_id}`}
-                            className="font-label-bold text-[13px] text-primary hover:underline"
-                          >
-                            {o.service_name_norm}
-                          </Link>
+                          {o.service_id ? (
+                            <Link
+                              to={`/service/${o.service_id}`}
+                              className="font-label-bold text-[13px] text-primary hover:underline"
+                            >
+                              {o.service_name_norm}
+                            </Link>
+                          ) : (
+                            <span className="font-label-bold text-[13px]">{o.service_name_norm}</span>
+                          )}
                           {o.source_url && (
                             <a
                               href={o.source_url}

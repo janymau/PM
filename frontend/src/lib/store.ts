@@ -12,7 +12,7 @@ export interface BookingDraft {
   clinic_id: string
   clinic_name: string
   clinic_city: City
-  service_id: string
+  service_id: string | null
   service_name: string
   category: ServiceCategory
   price_kzt: number

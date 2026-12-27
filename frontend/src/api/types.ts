@@ -72,7 +72,7 @@ export interface ClinicReview {
 export interface Offer {
   offer_id: string
   clinic: Pick<Clinic, 'id' | 'name' | 'city' | 'address' | 'working_hours' | 'lat' | 'lng' | 'rating' | 'reviews_count' | 'logo_color' | 'verified' | 'has_online_booking'>
-  service_id: string
+  service_id: string | null
   service_name_norm: string
   category: ServiceCategory
   price_kzt: number

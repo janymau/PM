@@ -35,7 +35,7 @@ class Booking(BaseModel):
     clinic_id: Short
     clinic_name: Short
     clinic_city: Short
-    service_id: Short
+    service_id: Short | None = None
     service_name: Short
     category: Short
     price_kzt: float = Field(ge=0, le=1000000000)
@@ -103,8 +103,16 @@ async def issue_session(db, response, row, old_token):
     return account_data(row)
 
 
+def activity_data(activity: Activity) -> dict:
+    # Keep explicit null service IDs for unmatched bookings while retaining
+    # the existing omission of optional recent-search fields.
+    data = activity.model_dump(exclude_none=True)
+    data["bookings"] = [booking.model_dump() for booking in activity.bookings]
+    return data
+
+
 def account_data(row):
-    return {"id": row["id"], "email": row["email"], "activity": Activity.model_validate(row["activity"]).model_dump(exclude_none=True)}
+    return {"id": row["id"], "email": row["email"], "activity": activity_data(Activity.model_validate(row["activity"]))}
 
 
 async def current_account(request: Request, db: AsyncSession):
@@ -175,7 +183,7 @@ async def save_activity(body: ActivityUpdate, request: Request, response: Respon
     row = await current_account(request, db)
     if row["id"] != body.account_id:
         raise HTTPException(403, "Account mismatch")
-    await db.execute(update(accounts).where(accounts.c.id == row["id"]).values(activity=body.activity.model_dump(exclude_none=True)))
+    await db.execute(update(accounts).where(accounts.c.id == row["id"]).values(activity=activity_data(body.activity)))
     await db.commit()
     private(response)
     return {"ok": True}
